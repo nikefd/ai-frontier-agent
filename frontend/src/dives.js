@@ -1,4 +1,4 @@
-import { uiText, uiTemplate } from './i18n.js';
+import { isEnglish, uiText, uiTemplate } from './i18n.js';
 // Deep-dive library: an independent reading area decoupled from the feed.
 // Lists every deep-dive (scanned server-side from deep-dives/*.json), lets the
 // user read in a shared pane, delete, regenerate, and manually create a new one.
@@ -49,7 +49,7 @@ export async function loadDives() {
       + uiText('🧠 还没有深度解读。<br><span class="text-faint" style="font-size:12px">')
       + uiText('去文章流点「深度解读」，或在上方手动输入主题生成一篇。</span></div>');
   } else {
-    listEl.innerHTML = items.map(diveItemHtml).join('');
+    listEl.innerHTML = diveMonthsHtml(items);
     listEl.querySelectorAll('[data-dive-row]').forEach(row => {
       const aid = row.dataset.diveRow;
       row.querySelector('[data-act="read"]')?.addEventListener('click', () => openDive(aid, row));
@@ -67,6 +67,30 @@ export async function loadDives() {
   const row = selected || listEl.querySelector('[data-dive-row]');
   if (row) await openDive(row.dataset.diveRow, row, Boolean(action));
   else selectedId = null;
+}
+
+function diveMonthsHtml(items) {
+  const groups = new Map();
+  for (const dive of items) {
+    const date = new Date(dive.generated_at || '');
+    const month = Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 7);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push(dive);
+  }
+
+  const formatter = new Intl.DateTimeFormat(isEnglish() ? 'en' : 'zh-CN', {
+    year: 'numeric', month: 'long', timeZone: 'UTC',
+  });
+  return [...groups.keys()].sort().reverse().map(month => {
+    const label = month
+      ? formatter.format(new Date(month + '-01T00:00:00Z'))
+      : (isEnglish() ? 'Unknown date' : '日期未知');
+    return `
+      <section class="dive-month" aria-label="${escapeHtml(label)}">
+        <h3 class="dive-month-label">${escapeHtml(label)}</h3>
+        ${groups.get(month).map(diveItemHtml).join('')}
+      </section>`;
+  }).join('');
 }
 
 function diveTitle(dive) {
