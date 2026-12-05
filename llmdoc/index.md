@@ -42,6 +42,7 @@
 | 准备中英文社区介绍、Show HN 短帖和演示提纲 | [宣传文案包](../docs/launch-kit.md) |
 | 中英文 README、语言切换、界面消息目录与双语速报 | [前端架构](architecture/frontend-architecture.md#7-中英文界面与内容边界) ＋ `app/locale.py` ＋ `app/briefing_languages.py` |
 | 排查深链接先闪首页、站内学习链接整页刷新和 session 加载时序 | [前端架构](architecture/frontend-architecture.md#8-学习实验模块已移除2026-11-12) ＋ `frontend/src/route-links.js` / `frontend/public/route-shell.js` |
+| 深度解读三栏布局与文章选择 | [前端架构](architecture/frontend-architecture.md#11-深度解读阅读布局) |
 | 改前端 / 理解 ES module 结构 / 视图切换 / Vite 构建 | [前端架构](architecture/frontend-architecture.md) |
 | 理解阅读优先的信息架构 / 首页入口 / 导航分层 / 文章卡片操作 | [前端架构](architecture/frontend-architecture.md)（第 1.2/3/4 节） |
 | 搜索筛选链接分享、刷新与语言切换后恢复条件 | [前端架构](architecture/frontend-architecture.md)（第 3 节）＋ `frontend/src/feed-route.js` |
