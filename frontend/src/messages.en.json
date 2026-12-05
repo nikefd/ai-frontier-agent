@@ -491,5 +491,7 @@
   "文章列表": "Articles",
   "← 返回资讯": "← Back to news",
   "新建解读": "New deep dive",
-  "主题 / 标题": "Topic / title"
+  "主题 / 标题": "Topic / title",
+  "读取原文后生成深度解读：{0}": "Read the source and generate a deep dive: {0}",
+  "深度解读：{0}": "Deep dive: {0}"
 }
