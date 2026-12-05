@@ -2630,7 +2630,7 @@ html.route-pending #route-loading { display:block; }
   .dive-contents { grid-row: 2; }
 }
 
-body[data-agent="ai-news"][data-view="dives"] main.fluid { max-width: 1580px; }
+body[data-agent="ai-news"][data-view="dives"] main.fluid { max-width: 1200px; }
 @media (min-width: 901px) and (max-width: 1199px) {
   .dive-workspace {
     grid-template-columns: minmax(130px, 170px) minmax(0, 1fr) minmax(115px, 145px);
@@ -2660,15 +2660,12 @@ body[data-view="dives"] .split-2 > aside:has(.side-nav) { display: none; }
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  padding: clamp(16px, 4vw, 54px);
+  padding: clamp(16px, 3vw, 36px);
 }
-.dive-reading-title { max-width: 34ch; font-size: clamp(23px, 3vw, 36px); margin-bottom: 26px; }
+.dive-reading-title { max-width: 34ch; font-size: clamp(23px, 3vw, 36px); margin-bottom: 10px; }
 .dive-reading-pane .dive-row-body { margin: 0; padding: 0; border: 0; background: transparent; font-size: 16px; }
 .dive-picker .dive-row { margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; }
 .dive-picker .dive-row:has([aria-pressed="true"]) { background: var(--bg-elev); border-inline-start: 3px solid var(--accent); }
-.dive-picker .dive-row-head { padding: 12px 10px; }
-.dive-picker .dive-row-actions { display: none; }
-.dive-picker .dive-row:has([aria-pressed="true"]) .dive-row-actions { display: flex; }
 .dive-contents .dive-outline { border: 0; border-inline-start: 1px solid var(--border); border-radius: 0; background: transparent; }
 .dive-outline ol { list-style: none; padding: 0; }
 .dive-outline li { margin: 4px 0; }
@@ -2686,8 +2683,11 @@ body[data-view="dives"] .split-2 > aside:has(.side-nav) { display: none; }
   display: block;
 }
 .dive-picker .dive-row-title { display: block; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
-.dive-picker .dive-row-meta { font-size: 11px; margin-top: 5px; }
 .dive-picker .dive-row-head { padding: 8px 10px; }
 .dive-reading-title::first-letter { text-transform: uppercase; }
 .dive-reading-pane .dive-row-body > :first-child { margin-top: 0; }
 .dive-contents .dive-outline button { line-height: 1.45; white-space: normal; }
+
+.dive-picker .dive-row-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dive-picker .dive-row-head { padding: 3px 9px; }
+.dive-reading-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; color: var(--text-dim); font-size: 12px; }

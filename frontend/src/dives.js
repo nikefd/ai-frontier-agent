@@ -53,8 +53,6 @@ export async function loadDives() {
     listEl.querySelectorAll('[data-dive-row]').forEach(row => {
       const aid = row.dataset.diveRow;
       row.querySelector('[data-act="read"]')?.addEventListener('click', () => openDive(aid, row));
-      row.querySelector('[data-act="regen"]')?.addEventListener('click', event => regenDive(aid, event.currentTarget));
-      row.querySelector('[data-act="del"]')?.addEventListener('click', (e) => { e.stopPropagation(); delDive(aid); });
     });
   }
 
@@ -86,19 +84,12 @@ function diveTitle(dive) {
 
 function diveItemHtml(d) {
   const title = diveTitle(d);
-  const manualBadge = d.is_manual ? uiText('<span class="chip chip-tag">✍️ 手动</span>') : '';
-  const origin = d.has_origin_article ? '' : uiText('<span class="chip chip-tag" title="原文章已不在文章流">📦 已归档</span>');
   return uiTemplate`
-    <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}">
+    <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}" data-source="${escapeHtml(d.source || '')}" data-date="${escapeHtml(fmtDate(d.generated_at))}">
       <div class="dive-row-head">
         <button type="button" class="dive-row-main" data-act="read" aria-pressed="false">
-          <span class="dive-row-title">${escapeHtml(title)}</span>
-          <span class="dive-row-meta">${escapeHtml(d.source || '')} · ${fmtDate(d.generated_at)} ${manualBadge} ${origin}</span>
+          <span class="dive-row-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
         </button>
-        <div class="dive-row-actions">
-          <button class="btn-card ghost sm" data-act="regen" title="重新生成">↻</button>
-          <button class="btn-card ghost sm" data-act="del" title="删除">🗑</button>
-        </div>
       </div>
     </div>`;
 }
@@ -144,7 +135,25 @@ async function openDive(aid, row, scroll = true) {
   const body = document.createElement('div');
   body.className = 'dive-row-body reader';
   body.textContent = uiText('加载中…');
-  pane.replaceChildren(heading, body);
+  const toolbar = document.createElement('div');
+  toolbar.className = 'dive-reading-toolbar';
+  const meta = document.createElement('span');
+  meta.textContent = [row.dataset.source, row.dataset.date].filter(Boolean).join(' · ');
+  const regenerate = document.createElement('button');
+  regenerate.type = 'button';
+  regenerate.className = 'btn-card ghost sm';
+  regenerate.textContent = uiText('重新生成');
+  regenerate.onclick = () => regenDive(aid, regenerate);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'btn-card ghost sm';
+  remove.textContent = uiText('删除');
+  remove.onclick = () => delDive(aid);
+  const actions = document.createElement('div');
+  actions.className = 'dive-row-actions';
+  actions.append(regenerate, remove);
+  toolbar.append(meta, actions);
+  pane.replaceChildren(heading, toolbar, body);
   if (scroll) {
     if (matchMedia('(max-width: 900px)').matches) row.closest('details').open = false;
     pane.scrollIntoView({ block: 'start' });
