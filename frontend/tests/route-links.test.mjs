@@ -12,16 +12,8 @@ test('explicit links match the resolved language even without a lang query',()=>
  assert.equal(clientRoute('/feed?lang=en','https://example.org/feed','zh'),null);
 });
 test('retired learning modules are no longer client routes',()=>{
- for(const view of ['runtime','academy','context']){
+ for(const view of ['runtime','academy','context','learn','learn/observe']){
   assert.ok(!ROUTE_VIEWS.includes(view));
   assert.equal(clientRoute('/'+view,'https://example.org/feed','zh'),null);
  }
-});
-
-test('learning area routes stay in the same document and unknown stages do not',()=>{
- const current='https://example.org/feed?lang=zh';
- assert.equal(clientRoute('/learn?lang=zh',current).pathname,'/learn');
- assert.equal(clientRoute('/learn/observe?lang=zh',current).pathname,'/learn/observe');
- assert.equal(clientRoute('/learn/observe/?lang=zh',current).pathname,'/learn/observe/');
- assert.equal(clientRoute('/learn/missing',current),null);
 });

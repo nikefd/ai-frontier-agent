@@ -10,7 +10,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -226,8 +226,14 @@ def sparrow_chat() -> FileResponse:
 # SPA catch-all: any non-/api, non-asset path (e.g. /feed, /reflection) returns
 # the index so the frontend router can take over. Registered LAST so real routes
 # win first. /api/* is handled by routers above and won't reach here.
-@app.get("/{full_path:path}")
-def spa_fallback(full_path: str) -> FileResponse:
+@app.get("/{full_path:path}", response_model=None)
+def spa_fallback(full_path: str, request: Request) -> FileResponse | RedirectResponse:
+    if full_path.rstrip("/") in {"learn", "learn/observe"}:
+        language = request.query_params.get("lang")
+        target = f"/feed?lang={language}" if language in {"zh", "en"} else "/feed"
+        return RedirectResponse(target)
+    if full_path.startswith("learn/"):
+        raise HTTPException(404, "not found")
     if full_path.startswith("api/"):
         raise HTTPException(404, "not found")
     # Serve real static files at root (favicon etc.) if they exist; else index.
