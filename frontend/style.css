@@ -688,7 +688,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
-  color: var(--text-dim);
+  color: var(--accent);
   font: inherit;
   font-size: 12px;
   line-height: 1.6;

@@ -74,7 +74,7 @@ function attachSummaryDiveActions(root, cohort = []) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'summary-dive-btn';
-    button.textContent = '🧠 ' + uiText('深度解读');
+    button.textContent = uiText('深度解读');
     const label = article.title || article.source || article.id;
     button.title = uiTemplate`读取原文后生成深度解读：${label}`;
     button.setAttribute('aria-label', uiTemplate`深度解读：${label}`);
