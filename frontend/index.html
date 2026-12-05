@@ -171,28 +171,30 @@
 
       <!-- VIEW: DEEP DIVES (independent reading library) -->
       <div class="view-pane hidden" id="view-dives">
-        <div class="card">
-          <div class="card-head">
-            <h3>🧠 深度解读</h3>
-            <span class="text-xs text-faint">你生成 / 收下的解读集中在这里读和管理 · 不随文章流淘汰</span>
+        <div class="dive-library-header">
+          <div>
+            <a class="dive-library-back" href="/feed">← 返回资讯</a>
+            <h1>深度解读</h1>
           </div>
-          <div class="row">
-            <label class="field">
-              <span>手动新建 · 主题 / 标题</span>
-              <input id="dive-topic" placeholder="例：DSPy 自动 prompt 优化原理与上手" />
-            </label>
-            <button class="primary fixed" id="btn-new-dive" style="align-self:flex-end">⚡ 生成解读</button>
-          </div>
-          <div id="dive-status" class="text-xs text-faint mt-8"></div>
-          <hr class="hr">
-          <div class="dive-workspace">
-            <details class="dive-picker" open>
-              <summary>文章列表</summary>
-              <div id="dives-list"></div>
-            </details>
-            <article class="dive-reading-pane" id="dive-reading-pane"></article>
-            <aside class="dive-contents" id="dive-contents"></aside>
-          </div>
+          <details class="dive-create">
+            <summary>新建解读</summary>
+            <div class="row">
+              <label class="field">
+                <span>主题 / 标题</span>
+                <input id="dive-topic" placeholder="例：DSPy 自动 prompt 优化原理与上手" />
+              </label>
+              <button class="primary fixed" id="btn-new-dive" style="align-self:flex-end">⚡ 生成解读</button>
+            </div>
+            <div id="dive-status" class="text-xs text-faint mt-8"></div>
+          </details>
+        </div>
+        <div class="dive-workspace">
+          <details class="dive-picker" open>
+            <summary>文章列表</summary>
+            <div id="dives-list"></div>
+          </details>
+          <article class="dive-reading-pane" id="dive-reading-pane"></article>
+          <aside class="dive-contents" id="dive-contents"></aside>
         </div>
       </div>
 

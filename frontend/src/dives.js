@@ -71,8 +71,21 @@ export async function loadDives() {
   else selectedId = null;
 }
 
+function diveTitle(dive) {
+  const title = dive.title_zh || dive.title || uiText('(无标题)');
+  const link = title.match(/^(https?:\/\/[^\s，、,]+)/)?.[1];
+  if (!link) return title;
+  try {
+    const url = new URL(link);
+    const slug = url.pathname.split('/').filter(Boolean).at(-1);
+    return slug ? decodeURIComponent(slug).replace(/[-_]+/g, ' ') : url.hostname;
+  } catch {
+    return title;
+  }
+}
+
 function diveItemHtml(d) {
-  const title = d.title_zh || d.title || uiText('(无标题)');
+  const title = diveTitle(d);
   const manualBadge = d.is_manual ? uiText('<span class="chip chip-tag">✍️ 手动</span>') : '';
   const origin = d.has_origin_article ? '' : uiText('<span class="chip chip-tag" title="原文章已不在文章流">📦 已归档</span>');
   return uiTemplate`
@@ -194,6 +207,7 @@ export async function manualNewDive() {
     const r = await api('POST', '/api/ai-news/manual-dive', { topic });
     $('#dive-topic').value = '';
     s.textContent = uiText('✓ 已生成');
+    $('#view-dives .dive-create').open = false;
     pendingAction = { aid: r.article_id, mode: 'open' };
     await loadDives();
   } catch (e) { s.textContent = '❌ ' + e.message; }
