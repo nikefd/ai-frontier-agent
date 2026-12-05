@@ -6,12 +6,25 @@ import { $, escapeHtml, fmtDate } from './util.js';
 import { api, renderMermaidInside } from './api.js';
 import { renderMarkdown } from './markdown.js';
 import { switchView } from './nav.js';
+import { isAuthed, openAuthModal } from './auth.js';
 
 // aid → desired action when the dives view next loads ('open' | 'generate').
 let pendingAction = null;
 
 export async function loadDives() {
   const listEl = $('#dives-list');
+  if (!isAuthed()) {
+    $('#cnt-dives').textContent = '0';
+    listEl.innerHTML = '<div class="muted-card"></div>';
+    const card = listEl.firstElementChild;
+    card.append(uiText('登录后查看你保存的深度解读。'), ' ');
+    const login = document.createElement('button');
+    login.className = 'primary sm';
+    login.textContent = uiText('登录');
+    login.addEventListener('click', () => openAuthModal());
+    card.append(login);
+    return;
+  }
   listEl.innerHTML = uiText('<div class="muted-card">加载中…</div>');
   let items = [];
   try {
