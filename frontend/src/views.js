@@ -3,6 +3,7 @@ import { uiText, uiTemplate, language, isEnglish, formatCount } from './i18n.js'
 import { $, $$, escapeHtml, fmtDate, catBadge, safeExternalUrl } from './util.js';
 import { api, renderMermaidInside } from './api.js';
 import { getUser } from './auth.js';
+import { jumpToDive } from './dives.js';
 import { renderMarkdown } from './markdown.js';
 
 // ── Today's summary ──────────────────────────────────────────────────
@@ -42,6 +43,7 @@ function linkSummaryCitations(root, cohort = []) {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = match[0];
+      link.dataset.summaryRef = String(Number(match[1]));
       const label = article.title || article.source || uiTemplate`引用 ${match[1]}`;
       link.title = uiTemplate`打开原文：${label}`;
       link.setAttribute('aria-label', uiTemplate`引用 ${match[1]}，打开原文：${label}`);
@@ -50,6 +52,35 @@ function linkSummaryCitations(root, cohort = []) {
     });
     fragment.append(document.createTextNode(text.slice(cursor)));
     node.replaceWith(fragment);
+  });
+}
+
+function attachSummaryDiveActions(root, cohort = []) {
+  const byRef = new Map();
+  cohort.forEach((article, index) => {
+    if (article?.id) byRef.set(index + 1, article);
+  });
+  if (!byRef.size) return;
+
+  root.querySelectorAll('li').forEach(item => {
+    const citation = [...item.querySelectorAll('.summary-citation')]
+      .find(link => link.closest('li') === item);
+    if (!citation) return;
+    const article = byRef.get(Number(citation.dataset.summaryRef));
+    if (!article) return;
+
+    const action = document.createElement('span');
+    action.className = 'summary-dive';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'summary-dive-btn';
+    button.textContent = '🧠 ' + uiText('深度解读');
+    const label = article.title || article.source || article.id;
+    button.title = uiTemplate`读取原文后生成深度解读：${label}`;
+    button.setAttribute('aria-label', uiTemplate`深度解读：${label}`);
+    button.addEventListener('click', () => jumpToDive(article.id, { generate: true }));
+    action.append(button);
+    item.append(action);
   });
 }
 
@@ -82,6 +113,7 @@ async function renderSummary(body, summary) {
   body.innerHTML = renderMarkdown((isEnglish() ? summary.body_en || summary.body : summary.body) || '');
   linkSummaryCitations(body, summary.cohort || []);
   collapseSecondarySummary(body);
+  attachSummaryDiveActions(body, summary.cohort || []);
   await renderMermaidInside(body);
 }
 

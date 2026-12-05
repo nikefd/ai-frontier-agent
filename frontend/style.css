@@ -682,6 +682,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .summary-more[open] > summary::after { content: "−"; }
 .summary-more-content > :first-child { margin-top: 0.5em; }
+#summary-body .summary-dive { display: inline-block; margin-left: 6px; vertical-align: baseline; }
+.summary-dive-btn {
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.summary-dive-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
 .breaking-section {
   margin: 4px 0 18px;
   padding: 14px;
