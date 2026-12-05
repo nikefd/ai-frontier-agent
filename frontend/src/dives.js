@@ -56,7 +56,6 @@ export async function loadDives() {
     if (mode === 'generate' && !row) {
       await generateInto(aid);
     } else if (row) {
-      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       toggleRead(aid, row);
     }
   }
@@ -69,10 +68,10 @@ function diveItemHtml(d) {
   return uiTemplate`
     <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}">
       <div class="dive-row-head">
-        <div class="dive-row-main" data-act="read" style="cursor:pointer">
-          <div class="dive-row-title">${escapeHtml(title)}</div>
-          <div class="dive-row-meta">${escapeHtml(d.source || '')} · ${fmtDate(d.generated_at)} ${manualBadge} ${origin}</div>
-        </div>
+        <button type="button" class="dive-row-main" data-act="read" aria-expanded="false">
+          <span class="dive-row-title">${escapeHtml(title)}</span>
+          <span class="dive-row-meta">${escapeHtml(d.source || '')} · ${fmtDate(d.generated_at)} ${manualBadge} ${origin}</span>
+        </button>
         <div class="dive-row-actions">
           <button class="btn-card ghost sm" data-act="regen" title="重新生成">↻</button>
           <button class="btn-card ghost sm" data-act="del" title="删除">🗑</button>
@@ -82,23 +81,70 @@ function diveItemHtml(d) {
     </div>`;
 }
 
+function addReadingControls(body, trigger) {
+  const sections = [...body.querySelectorAll('h2, h3')].filter(heading => heading.textContent.trim());
+  if (sections.length > 1) {
+    const outline = document.createElement('details');
+    outline.className = 'dive-outline';
+    const label = document.createElement('summary');
+    label.textContent = uiText('本文目录');
+    const list = document.createElement('ol');
+    for (const heading of sections) {
+      const item = document.createElement('li');
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = heading.textContent;
+      jump.addEventListener('click', () => {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      });
+      item.append(jump);
+      list.append(item);
+    }
+    outline.append(label, list);
+    body.prepend(outline);
+  }
+
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'btn-card ghost dive-reader-back';
+  back.textContent = uiText('收起并返回列表');
+  back.addEventListener('click', () => {
+    body.classList.add('hidden');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.focus({ preventScroll: true });
+    trigger.scrollIntoView({ block: 'center' });
+  });
+  body.append(back);
+}
+
 async function toggleRead(aid, row) {
   const body = row.querySelector('[data-dive-body]');
-  if (!body) return;
+  const trigger = row.querySelector('[data-act="read"]');
+  if (!body || !trigger) return;
   if (!body.classList.contains('hidden') && body.dataset.loaded === 'true') {
     body.classList.add('hidden');
+    trigger.setAttribute('aria-expanded', 'false');
     return;
   }
   body.classList.remove('hidden');
+  trigger.setAttribute('aria-expanded', 'true');
+  row.scrollIntoView({ block: 'start' });
+  if (body.dataset.loading === 'true') return;
   if (body.dataset.loaded === 'true') return;
+  body.dataset.loading = 'true';
   body.innerHTML = uiText('<div class="muted-card">⏳ 加载中…</div>');
   try {
     const r = await api('GET', `/api/ai-news/articles/${aid}/deep-dive`);
     body.innerHTML = renderMarkdown(r.body || '');
     await renderMermaidInside(body);
+    addReadingControls(body, trigger);
     body.dataset.loaded = 'true';
   } catch (e) {
     body.innerHTML = uiText('<div class="muted-card">❌ 加载失败：') + escapeHtml(e.message) + '</div>';
+  } finally {
+    delete body.dataset.loading;
   }
 }
 
@@ -144,7 +190,7 @@ async function generateInto(aid) {
   }
   await loadDives();
   const row = $(`[data-dive-row="${CSS.escape(aid)}"]`);
-  if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); toggleRead(aid, row); }
+  if (row) toggleRead(aid, row);
 }
 
 // Manual new dive from a user-supplied topic (entry now lives in this view).
@@ -159,7 +205,7 @@ export async function manualNewDive() {
     await loadDives();
     const aid = r.article_id;
     const row = aid && $(`[data-dive-row="${CSS.escape(aid)}"]`);
-    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); toggleRead(aid, row); }
+    if (row) toggleRead(aid, row);
   } catch (e) { s.textContent = '❌ ' + e.message; }
 }
 

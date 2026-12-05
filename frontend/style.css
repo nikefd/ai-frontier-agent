@@ -2561,3 +2561,45 @@ body.is-admin .more-sheet-grid button.admin-only { display: flex; }
 #route-loading { display:none; padding:40px 16px; color:#64748b; }
 html.route-pending #view-home { display:none; }
 html.route-pending #route-loading { display:block; }
+
+/* Deep dives use the page scroll and keep wide tables/code independently readable. */
+.dive-row { scroll-margin-top: 88px; }
+.dive-row-main {
+  text-align: start;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.dive-row-main[aria-expanded="true"] .dive-row-title { color: var(--accent); }
+.dive-row-body.reader {
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  max-width: 70ch;
+  padding: 18px clamp(16px, 4vw, 32px) 28px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.dive-row-body :is(h2, h3) { scroll-margin-top: 88px; }
+.dive-row-body :is(table, pre) { display: block; max-width: 100%; overflow: auto; }
+.dive-row-body img { max-width: 100%; height: auto; }
+.dive-outline {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-elev-2);
+}
+.dive-outline summary { cursor: pointer; font-weight: 600; }
+.dive-outline ol { margin: 8px 0 0; }
+.dive-outline button {
+  text-align: start;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+}
+.dive-reader-back { margin-top: 16px; }
