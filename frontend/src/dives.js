@@ -181,6 +181,20 @@ function appendReadingLinks(body, links = [], fallbackUrl = '', fallbackTitle = 
     body.append(heading);
   }
 
+  // Older dives put plain topic names here. Drop the unlinked entries so the
+  // section only keeps real, clickable sources.
+  const section = [];
+  for (let node = heading.nextElementSibling; node && node.tagName !== 'H2'; node = node.nextElementSibling) {
+    section.push(node);
+  }
+  for (const node of section) {
+    if (node.tagName !== 'UL' && node.tagName !== 'OL') continue;
+    node.querySelectorAll('li').forEach(item => {
+      if (!item.querySelector('a[href]')) item.remove();
+    });
+    if (!node.querySelector('li')) node.remove();
+  }
+
   const list = document.createElement('ul');
   list.className = 'dive-reading-links';
   for (const link of fresh) {
