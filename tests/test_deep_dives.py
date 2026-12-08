@@ -58,3 +58,12 @@ def test_payload_links_keep_origin_after_the_article_rolls_out() -> None:
         "source": "Source A", "relation": "original",
     }]
     assert _payload_reading_links({"article_url": None}) == []
+
+
+def test_payload_links_recover_a_pasted_url_topic() -> None:
+    links = _payload_reading_links({
+        "article_url": None, "article_source": "手动输入",
+        "article_title": "https://www.anthropic.com/research/memory，这篇文章深度解读",
+    })
+    assert links[0]["url"] == "https://www.anthropic.com/research/memory"
+    assert links[0]["relation"] == "original"

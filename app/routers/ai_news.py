@@ -1479,12 +1479,13 @@ def _reading_links(article: dict | None, articles: list[dict], limit: int = 5) -
 
 
 def _payload_reading_links(payload: dict) -> list[dict]:
-    link = _reading_link(
-        payload.get("article_url"),
-        payload.get("article_title_zh") or payload.get("article_title"),
-        payload.get("article_source"),
-        "original",
-    )
+    title = payload.get("article_title_zh") or payload.get("article_title")
+    url = payload.get("article_url")
+    if not url:
+        # Manual dives often use a pasted URL as the topic; keep it clickable.
+        match = re.match(r"https?://[^\s，、,]+", str(title or ""))
+        url = match.group(0) if match else None
+    link = _reading_link(url, title, payload.get("article_source"), "original")
     return [link] if link else []
 
 

@@ -106,10 +106,16 @@ function diveTitle(dive) {
   }
 }
 
+function titleUrl(title) {
+  const match = String(title || '').match(/^https?:\/\/[^\s，、,]+/);
+  return match ? safeExternalUrl(match[0]) : '';
+}
+
 function diveItemHtml(d) {
   const title = diveTitle(d);
+  const origin = safeExternalUrl(d.url) || titleUrl(d.title_zh || d.title);
   return uiTemplate`
-    <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}" data-source="${escapeHtml(d.source || '')}" data-date="${escapeHtml(fmtDate(d.generated_at))}" data-url="${escapeHtml(d.url || '')}">
+    <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}" data-source="${escapeHtml(d.source || '')}" data-date="${escapeHtml(fmtDate(d.generated_at))}" data-url="${escapeHtml(origin)}">
       <div class="dive-row-head">
         <button type="button" class="dive-row-main" data-act="read" aria-pressed="false">
           <span class="dive-row-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
