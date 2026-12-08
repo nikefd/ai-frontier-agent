@@ -2,7 +2,7 @@ import { isEnglish, uiText, uiTemplate } from './i18n.js';
 // Deep-dive library: an independent reading area decoupled from the feed.
 // Lists every deep-dive (scanned server-side from deep-dives/*.json), lets the
 // user read in a shared pane, delete, regenerate, and manually create a new one.
-import { $, escapeHtml, fmtDate } from './util.js';
+import { $, escapeHtml, fmtDate, safeExternalUrl } from './util.js';
 import { api, renderMermaidInside } from './api.js';
 import { renderMarkdown } from './markdown.js';
 import { switchView } from './nav.js';
@@ -109,7 +109,7 @@ function diveTitle(dive) {
 function diveItemHtml(d) {
   const title = diveTitle(d);
   return uiTemplate`
-    <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}" data-source="${escapeHtml(d.source || '')}" data-date="${escapeHtml(fmtDate(d.generated_at))}">
+    <div class="dive-row" data-dive-row="${escapeHtml(d.article_id)}" data-source="${escapeHtml(d.source || '')}" data-date="${escapeHtml(fmtDate(d.generated_at))}" data-url="${escapeHtml(d.url || '')}">
       <div class="dive-row-head">
         <button type="button" class="dive-row-main" data-act="read" aria-pressed="false">
           <span class="dive-row-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
@@ -145,6 +145,57 @@ function renderContents(body) {
   $('#dive-contents').append(outline);
 }
 
+// Append real, server-verified sources under 延伸阅读. Older dives have the
+// heading but only unlinked suggestions, so the links are added at read time.
+function appendReadingLinks(body, links = [], fallbackUrl = '', fallbackTitle = '', fallbackSource = '') {
+  const seen = new Set();
+  const valid = [];
+  for (const link of links) {
+    const url = safeExternalUrl(link?.url);
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    valid.push({ ...link, url });
+  }
+  if (!valid.length && fallbackUrl) {
+    valid.push({ url: fallbackUrl, title: fallbackTitle || uiText('原文'), source: fallbackSource });
+  }
+  if (!valid.length) return;
+
+  const linked = new Set([...body.querySelectorAll('a[href]')]
+    .map(anchor => safeExternalUrl(anchor.getAttribute('href')))
+    .filter(Boolean));
+  const fresh = valid.filter(link => !linked.has(link.url));
+  if (!fresh.length) return;
+
+  let heading = [...body.querySelectorAll('h2')]
+    .find(node => ['延伸阅读', 'Further reading'].includes(node.textContent.trim()));
+  if (!heading) {
+    heading = document.createElement('h2');
+    heading.textContent = uiText('延伸阅读');
+    body.append(heading);
+  }
+
+  const list = document.createElement('ul');
+  list.className = 'dive-reading-links';
+  for (const link of fresh) {
+    const item = document.createElement('li');
+    const anchor = document.createElement('a');
+    anchor.href = link.url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    anchor.textContent = link.title || link.url;
+    item.append(anchor);
+    if (link.source) {
+      const source = document.createElement('span');
+      source.className = 'text-faint';
+      source.textContent = ' · ' + link.source;
+      item.append(source);
+    }
+    list.append(item);
+  }
+  heading.after(list);
+}
+
 async function openDive(aid, row, scroll = true) {
   selectedId = aid;
   const version = ++readingVersion;
@@ -153,9 +204,11 @@ async function openDive(aid, row, scroll = true) {
   $('#dives-list').querySelectorAll('[data-act="read"]').forEach(button => {
     button.setAttribute('aria-pressed', String(row.contains(button)));
   });
+  const titleText = row.querySelector('.dive-row-title').textContent;
+  const originalUrl = safeExternalUrl(row.dataset.url);
   const heading = document.createElement('h2');
   heading.className = 'dive-reading-title';
-  heading.textContent = row.querySelector('.dive-row-title').textContent;
+  heading.textContent = titleText;
   const body = document.createElement('div');
   body.className = 'dive-row-body reader';
   body.textContent = uiText('加载中…');
@@ -163,6 +216,16 @@ async function openDive(aid, row, scroll = true) {
   toolbar.className = 'dive-reading-toolbar';
   const meta = document.createElement('span');
   meta.textContent = [row.dataset.source, row.dataset.date].filter(Boolean).join(' · ');
+  if (originalUrl) {
+    if (meta.textContent) meta.append(' · ');
+    const origin = document.createElement('a');
+    origin.className = 'dive-origin-link';
+    origin.href = originalUrl;
+    origin.target = '_blank';
+    origin.rel = 'noopener noreferrer';
+    origin.textContent = uiText('原文 ↗');
+    meta.append(origin);
+  }
   const regenerate = document.createElement('button');
   regenerate.type = 'button';
   regenerate.className = 'btn-card ghost sm';
@@ -186,6 +249,7 @@ async function openDive(aid, row, scroll = true) {
     const result = await api('GET', `/api/ai-news/articles/${encodeURIComponent(aid)}/deep-dive`);
     if (version !== readingVersion) return;
     body.innerHTML = renderMarkdown(result.body || '');
+    appendReadingLinks(body, result.reading_links, originalUrl, titleText, row.dataset.source);
     renderContents(body);
     await renderMermaidInside(body);
   } catch (error) {

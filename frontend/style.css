@@ -2716,3 +2716,7 @@ body[data-view="dives"] .split-2 > aside:has(.side-nav) { display: none; }
 
 .dive-picker .dive-row-head { padding: 3px 9px; }
 .dive-reading-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; color: var(--text-dim); font-size: 12px; }
+.dive-origin-link { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.dive-origin-link:hover { text-decoration: underline; }
+.dive-reading-links { margin: 0.35em 0 0.9em; padding-left: 1.2em; }
+.dive-reading-links li { margin: 3px 0; overflow-wrap: anywhere; }

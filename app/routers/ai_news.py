@@ -1427,14 +1427,65 @@ DEEP_DIVE_SYSTEM = (
     "## 怎么动手 / 复现路径\n"
     "  - 至少 5 条可执行步骤：pip install / git clone / curl / 配置项 / 验证命令\n"
     "## 与同类对比\n"
-    "## 易踩坑\n"
-    "## 延伸阅读\n\n"
+    "## 易踩坑\n\n"
+    "不要输出「延伸阅读」章节，也不要编造参考链接；系统会根据原文和同事件报道自动补充。\n\n"
     "风格要求：\n"
     "- 中文为主，技术术语保留英文（LLM, RAG, vLLM, ...）\n"
     "- 不写客套话；不堆形容词；句子短\n"
     "- 全文 1500-2500 字\n"
     "- 只允许出现一段 mermaid 代码块，且必须语法合法"
 )
+
+
+def _reading_link(url, title, source, relation: str) -> dict | None:
+    url = str(url or "").strip()
+    if not url.startswith(("http://", "https://")):
+        return None
+    return {"url": url, "title": str(title or url), "source": str(source or ""), "relation": relation}
+
+
+def _reading_links(article: dict | None, articles: list[dict], limit: int = 5) -> list[dict]:
+    """Real clickable sources for 延伸阅读: the original plus same-event coverage.
+
+    The LLM is explicitly told not to invent reference links; this keeps every
+    link in the reading list traceable to the RSS store.
+    """
+    if not isinstance(article, dict):
+        return []
+    original = _reading_link(
+        article.get("url"), article.get("title_zh") or article.get("title"),
+        article.get("source"), "original",
+    )
+    links = [original] if original else []
+    seen = {original["url"]} if original else set()
+    event_key = str(article.get("event_key") or "").strip()
+    if not event_key:
+        return links
+    for other in articles:
+        if len(links) >= limit:
+            break
+        if other.get("id") == article.get("id"):
+            continue
+        if str(other.get("event_key") or "").strip() != event_key:
+            continue
+        link = _reading_link(
+            other.get("url"), other.get("title_zh") or other.get("title"),
+            other.get("source"), "coverage",
+        )
+        if link and link["url"] not in seen:
+            seen.add(link["url"])
+            links.append(link)
+    return links
+
+
+def _payload_reading_links(payload: dict) -> list[dict]:
+    link = _reading_link(
+        payload.get("article_url"),
+        payload.get("article_title_zh") or payload.get("article_title"),
+        payload.get("article_source"),
+        "original",
+    )
+    return [link] if link else []
 
 
 @router.get("/deep-dives")
@@ -1488,6 +1539,13 @@ def get_deep_dive(aid: str, user: UserPublic | None = Depends(current_user_optio
     data = read_json(p, None)
     if not isinstance(data, dict):
         raise HTTPException(500, "deep-dive payload corrupt")
+    if not isinstance(data.get("reading_links"), list):
+        articles = _load_articles()
+        article = next((a for a in articles if a.get("id") == aid), None)
+        data["reading_links"] = (
+            _reading_links(article, articles)
+            if article else _payload_reading_links(data)
+        )
     return {"status": "ok", **data}
 
 
@@ -1539,6 +1597,12 @@ async def generate_deep_dive(aid: str, user: UserPublic = Depends(require_llm_qu
     except LLMUnavailable as e:
         raise HTTPException(503, str(e))
 
+    reading_links = _reading_links(article, articles)
+    if not reading_links:
+        reading_links = _payload_reading_links({
+            "article_url": url, "article_title": title,
+            "article_title_zh": title_zh, "article_source": source,
+        })
     payload = {
         "article_id": aid,
         "article_title": title,
@@ -1548,6 +1612,7 @@ async def generate_deep_dive(aid: str, user: UserPublic = Depends(require_llm_qu
         "generated_at": _now_iso(),
         "model": settings.llm_model,
         "body": body,
+        "reading_links": reading_links,
     }
     write_json_atomic(p, payload)
     return {"ok": True, **payload}
@@ -1610,6 +1675,7 @@ async def manual_deep_dive(req: ManualDeepDiveRequest, user: UserPublic = Depend
         "generated_at": now,
         "model": settings.llm_model,
         "body": body,
+        "reading_links": [],
     }
     write_json_atomic(ddir / f"{aid}.json", payload)
     return {"ok": True, **payload}
