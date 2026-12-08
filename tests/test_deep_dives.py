@@ -66,4 +66,5 @@ def test_payload_links_recover_a_pasted_url_topic() -> None:
         "article_title": "https://www.anthropic.com/research/memory，这篇文章深度解读",
     })
     assert links[0]["url"] == "https://www.anthropic.com/research/memory"
+    assert links[0]["title"] == "memory"
     assert links[0]["relation"] == "original"

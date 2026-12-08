@@ -1444,6 +1444,12 @@ def _reading_link(url, title, source, relation: str) -> dict | None:
     return {"url": url, "title": str(title or url), "source": str(source or ""), "relation": relation}
 
 
+def _url_label(url: str) -> str:
+    """Readable label for a pasted URL used as a manual dive topic."""
+    label = re.sub(r"^https?://[^/]+/?", "", url).rstrip("/").rsplit("/", 1)[-1]
+    return re.sub(r"[-_]+", " ", label) or url
+
+
 def _reading_links(article: dict | None, articles: list[dict], limit: int = 5) -> list[dict]:
     """Real clickable sources for 延伸阅读: the original plus same-event coverage.
 
@@ -1484,7 +1490,9 @@ def _payload_reading_links(payload: dict) -> list[dict]:
     if not url:
         # Manual dives often use a pasted URL as the topic; keep it clickable.
         match = re.match(r"https?://[^\s，、,]+", str(title or ""))
-        url = match.group(0) if match else None
+        if match:
+            url = match.group(0)
+            title = _url_label(url)
     link = _reading_link(url, title, payload.get("article_source"), "original")
     return [link] if link else []
 
